@@ -14,23 +14,72 @@ pnpm dev
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+# Pastebin-Lite
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project Description
+Pastebin-Lite is a simple Pastebin-like application where users can create text pastes, get a shareable URL, and view the paste. Each paste have time-based expiry (TTL) and view-count limits.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tech Stack & Architecture
 
-## Learn More
+### 1. Frontend
+- **React** components inside Next.js.
+- Handles:
+  - Create Paste form
+  - Displaying pastes on `/p/[id]`
+  - Error messages and UI interactions
+- **Rendered as HTML + JS** via Next.js
+- Uses **CSS Modules** or **Tailwind CSS** for styling
 
-To learn more about Next.js, take a look at the following resources:
+### 2. Backend
+- **Next.js API routes** handle server logic:
+  - `POST /api/pastes` → create paste
+  - `GET /api/pastes/:id` → fetch paste
+  - `GET /api/healthz` → check persistence layer
+- Logic enforces:
+  - TTL (time-based expiry)
+  - Max views
+  - Incrementing view counts
+- Serverless functions on **Vercel**
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 3. Persistence Layer
+- **Upstash Redis / KV storage**
+  - Stores `content`, `created_at_ms`, `expires_at_ms`, `views`, `max_views`
+  - Survives across serverless invocations
+- Accessed via `lib/kv.ts`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 4. Utilities
+- **nanoid** → generates unique paste IDs
+- **TypeScript** → type safety
+- **nowMs(req)** → deterministic time for testing
 
-## Deploy on Vercel
+### 5. Deployment
+- **Vercel** → hosts both frontend & backend
+- Environment Variables:
+  - `NEXT_PUBLIC_BASE_URL` for frontend fetches
+  - `KV_REST_API_URL` & `KV_REST_API_TOKEN` for Redis access
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 6. Flow
+1. User creates a paste → POST `/api/pastes`
+2. API generates unique ID, stores in Redis with optional TTL/max_views
+3. User gets `/p/:id` URL
+4. Visiting `/p/:id` fetches paste via API, enforcing TTL & view limit
+5. Paste content displayed in React page
+
+## Running Locally
+
+1. Clone the repo:
+```bash
+git clone <your-repo-url>
+cd pastebin-lite
+
+Add .env.local with:
+NEXT_PUBLIC_BASE_URL=http://localhost:3000
+KV_REST_API_URL=<your-upstash-redis-url>
+KV_REST_API_TOKEN=<your-upstash-redis-token>
+
+
+npm run dev
+
+
+
