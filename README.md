@@ -81,5 +81,17 @@ KV_REST_API_TOKEN=<your-upstash-redis-token>
 
 npm run dev
 
+#Persistence
 
+Uses Upstash Redis / KV storage to store pastes with TTL and view-count limits.
+
+Ensures serverless-safe, persistent storage.
+
+#Notes / Design Decisions
+
+/p/:id page calls the API to enforce TTL and view limits
+
+Single source of truth: API route is the authoritative paste handler
+
+Deterministic testing supported via x-test-now-ms header
 
